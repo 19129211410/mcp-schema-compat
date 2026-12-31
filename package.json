@@ -1,0 +1,61 @@
+{
+  "name": "mcp-schema-compat",
+  "version": "0.1.0",
+  "description": "Zero-dependency linter, transformer, CLI, and GitHub Action for MCP tool JSON Schema compatibility across OpenAI strict mode, Google Gemini, and Anthropic.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "mcp-schema-compat": "./bin/mcp-schema-compat.mjs"
+  },
+  "main": "./src/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.mjs"
+    },
+    "./ref-resolver": "./src/ref-resolver.mjs",
+    "./targets/openai": "./src/targets/openai.mjs",
+    "./targets/gemini": "./src/targets/gemini.mjs",
+    "./targets/anthropic": "./src/targets/anthropic.mjs",
+    "./lint": "./src/lint.mjs",
+    "./stdio-probe": "./src/stdio-probe.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "types/",
+    "action.yml",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "lint:sample": "node ./bin/mcp-schema-compat.mjs lint ./tests/fixtures/sample-tools.json"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "json-schema",
+    "openai",
+    "strict-mode",
+    "gemini",
+    "anthropic",
+    "claude",
+    "tool-calling",
+    "linter"
+  ],
+  "author": "Hao",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/19129211410/mcp-schema-compat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/19129211410/mcp-schema-compat/issues"
+  },
+  "homepage": "https://github.com/19129211410/mcp-schema-compat#readme"
+}

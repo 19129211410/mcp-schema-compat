@@ -1,0 +1,102 @@
+{
+  "tools": [
+    {
+      "name": "search_issues",
+      "description": "Search repository issues with structured filters and sorting.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "SearchIssuesInput",
+        "type": "object",
+        "$defs": {
+          "DateRange": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "ISO 8601 start timestamp"
+              },
+              "to": {
+                "type": "string",
+                "format": "date-time",
+                "description": "ISO 8601 end timestamp"
+              }
+            },
+            "required": ["from"]
+          }
+        },
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Full-text search query",
+            "pattern": "^[a-zA-Z0-9 _:-]+$",
+            "examples": ["label:bug is:open"]
+          },
+          "state": {
+            "type": "string",
+            "enum": ["open", "closed", "all"],
+            "default": "open"
+          },
+          "dateRange": {
+            "$ref": "#/$defs/DateRange"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sortBy": {
+            "oneOf": [
+              { "const": "created" },
+              { "const": "updated" },
+              { "const": "comments" }
+            ]
+          }
+        },
+        "required": ["query"]
+      }
+    },
+    {
+      "name": "ping_service",
+      "description": "Minimal portable health-check tool compatible across providers.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "description": "Target service name"
+          }
+        },
+        "required": ["target"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "inspect_tree",
+      "description": "Inspect a recursive tree node with cyclic $ref.",
+      "inputSchema": {
+        "type": "object",
+        "$defs": {
+          "TreeNode": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "children": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/TreeNode" }
+              }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          }
+        },
+        "properties": {
+          "root": { "$ref": "#/$defs/TreeNode" }
+        },
+        "required": ["root"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

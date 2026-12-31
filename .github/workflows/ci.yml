@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run test suite
+        run: node --test
+
+      - name: CLI smoke tests
+        run: |
+          node ./bin/mcp-schema-compat.mjs --version
+          node ./bin/mcp-schema-compat.mjs lint ./tests/fixtures/sample-tools.json --fail-on none
+          node ./bin/mcp-schema-compat.mjs transform ./tests/fixtures/sample-tools.json --target openai > /dev/null
+          node ./bin/mcp-schema-compat.mjs lint --stdio "node ./tests/fixtures/mock-mcp-server.mjs" --fail-on none

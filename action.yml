@@ -1,0 +1,133 @@
+name: "MCP Schema Compat"
+description: "Lint MCP tools/list JSON Schemas for OpenAI strict mode, Google Gemini, and Anthropic compatibility."
+branding:
+  icon: "check-circle"
+  color: "blue"
+
+inputs:
+  input-file:
+    description: "Path to a JSON file containing MCP tools ({ tools: [...] } or [...]). Mutually exclusive with stdio-command."
+    required: false
+    default: ""
+  stdio-command:
+    description: "Command to launch a local stdio MCP server and probe tools/list. Mutually exclusive with input-file."
+    required: false
+    default: ""
+  targets:
+    description: "Comma-separated provider targets to lint (openai,gemini,gemini-json-schema,anthropic)."
+    required: false
+    default: "openai,gemini,gemini-json-schema,anthropic"
+  fail-on:
+    description: "Fail the action on: error, warning, or none."
+    required: false
+    default: "error"
+  write-summary:
+    description: "Write the Markdown compatibility matrix to $GITHUB_STEP_SUMMARY (true or false)."
+    required: false
+    default: "true"
+  timeout-ms:
+    description: "Timeout in milliseconds when probing a stdio MCP server."
+    required: false
+    default: "15000"
+  node-version:
+    description: "Node.js version to configure on the runner (>=20)."
+    required: false
+    default: "20"
+
+outputs:
+  status:
+    description: "Overall compatibility status: pass, warn, or fail."
+    value: ${{ steps.lint.outputs.status }}
+  error-count:
+    description: "Total error count across selected provider targets."
+    value: ${{ steps.lint.outputs.error-count }}
+  warning-count:
+    description: "Total warning count across selected provider targets."
+    value: ${{ steps.lint.outputs.warning-count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Run mcp-schema-compat lint
+      id: lint
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_FILE: ${{ inputs.input-file }}
+        INPUT_STDIO_COMMAND: ${{ inputs.stdio-command }}
+        INPUT_TARGETS: ${{ inputs.targets }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_WRITE_SUMMARY: ${{ inputs.write-summary }}
+        INPUT_TIMEOUT_MS: ${{ inputs.timeout-ms }}
+      run: |
+        node --input-type=module - <<'EOF'
+        import { spawnSync } from "node:child_process";
+        import { appendFileSync } from "node:fs";
+        import { join } from "node:path";
+        import { pathToFileURL } from "node:url";
+
+        const actionPath = process.env.ACTION_PATH;
+        const cliPath = join(actionPath, "bin", "mcp-schema-compat.mjs");
+        const inputFile = (process.env.INPUT_FILE || "").trim();
+        const stdioCmd = (process.env.INPUT_STDIO_COMMAND || "").trim();
+        const targets = (process.env.INPUT_TARGETS || "openai,gemini,gemini-json-schema,anthropic").trim();
+        const failOn = (process.env.INPUT_FAIL_ON || "error").trim();
+        const writeSummary = (process.env.INPUT_WRITE_SUMMARY || "true").trim().toLowerCase() === "true";
+        const timeoutMs = (process.env.INPUT_TIMEOUT_MS || "15000").trim();
+
+        if (!inputFile && !stdioCmd) {
+          console.error("Error: Either 'input-file' or 'stdio-command' input must be provided.");
+          process.exit(2);
+        }
+
+        const args = [cliPath, "lint"];
+        if (stdioCmd) {
+          args.push("--stdio", stdioCmd, "--timeout", timeoutMs);
+        } else {
+          args.push(inputFile);
+        }
+        args.push("--targets", targets, "--format", "json", "--fail-on", failOn);
+        if (writeSummary) {
+          args.push("--step-summary");
+        }
+
+        const res = spawnSync(process.execPath, args, {
+          encoding: "utf8",
+          env: process.env
+        });
+
+        if (res.error) {
+          console.error(res.error.message);
+          process.exit(2);
+        }
+
+        if (res.stderr) {
+          process.stderr.write(res.stderr);
+        }
+
+        if (res.status === 2) {
+          process.exit(2);
+        }
+
+        const report = JSON.parse(res.stdout);
+        const { formatLintText } = await import(
+          pathToFileURL(join(actionPath, "src", "format.mjs")).href
+        );
+        console.log(formatLintText(report));
+
+        if (process.env.GITHUB_OUTPUT) {
+          const outputLines = [
+            `status=${report.summary.status}`,
+            `error-count=${report.summary.totalErrors}`,
+            `warning-count=${report.summary.totalWarnings}`
+          ].join("\n") + "\n";
+          appendFileSync(process.env.GITHUB_OUTPUT, outputLines, "utf8");
+        }
+
+        process.exit(res.status ?? 0);
+        EOF
