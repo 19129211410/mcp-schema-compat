@@ -1,5 +1,7 @@
 # mcp-schema-compat
 
+English | [简体中文](./README.zh-CN.md)
+
 Zero-dependency Node.js ESM micro-library, CLI, and GitHub Action that lints and transforms **Model Context Protocol (MCP) `tools/list` JSON Schemas** for cross-provider compatibility across **OpenAI `strict: true`**, **Google Gemini (`parameters` & `parametersJsonSchema`)**, and **Anthropic Claude tool use**.
 
 ## Why?

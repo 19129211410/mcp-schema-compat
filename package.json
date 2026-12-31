@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "bin": {
-    "mcp-schema-compat": "./bin/mcp-schema-compat.mjs"
+    "mcp-schema-compat": "bin/mcp-schema-compat.mjs"
   },
   "main": "./src/index.mjs",
   "types": "./types/index.d.ts",
@@ -30,6 +30,7 @@
     "types/",
     "action.yml",
     "README.md",
+    "README.zh-CN.md",
     "LICENSE",
     "CHANGELOG.md"
   ],
@@ -52,7 +53,7 @@
   "author": "Hao",
   "repository": {
     "type": "git",
-    "url": "https://github.com/19129211410/mcp-schema-compat.git"
+    "url": "git+https://github.com/19129211410/mcp-schema-compat.git"
   },
   "bugs": {
     "url": "https://github.com/19129211410/mcp-schema-compat/issues"
